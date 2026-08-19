@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tremor — Know before your pager does</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0E11;
+    --ink-2:#14181D;
+    --ink-3:#1B2027;
+    --paper:#F5F3EE;
+    --paper-2:#EBE8E0;
+    --paper-3:#DEDACF;
+    --amber:#FFB020;
+    --amber-dim:#8A611C;
+    --teal:#4FD1C5;
+    --red:#FF6B5E;
+    --line-dark:rgba(255,255,255,0.09);
+    --line-light:rgba(20,24,29,0.10);
+
+    --font-display:'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body:'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --bg: var(--ink);
+    --bg-surface: var(--ink-2);
+    --bg-surface-2: var(--ink-3);
+    --fg: #ECEEF1;
+    --fg-dim: #9AA2AC;
+    --line: var(--line-dark);
+    --shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+
+  html[data-theme="light"]{
+    --bg: var(--paper);
+    --bg-surface: var(--paper-2);
+    --bg-surface-2: var(--paper-3);
+    --fg: #14181D;
+    --fg-dim: #5C6470;
+    --line: var(--line-light);
+    --shadow: 0 20px 50px rgba(20,24,29,0.10);
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--fg);
+    font-family:var(--font-body);
+    overflow-x:hidden;
+    transition:background .35s ease, color .35s ease;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+  img,svg{display:block;max-width:100%;}
+  button{font:inherit;}
+
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 clamp(20px, 4vw, 48px);
+  }
+
+  /* ---------- NAV ---------- */
+  .nav{
+    position:sticky; top:0; z-index:50;
+    background:color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px clamp(20px,4vw,48px);
+    max-width:1180px; margin:0 auto;
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:600; font-size:18px; letter-spacing:0.01em;}
+  .brand-dot{width:9px; height:9px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 4px color-mix(in srgb, var(--amber) 18%, transparent); animation:pulse-dot 2.6s ease-in-out infinite;}
+  @keyframes pulse-dot{
+    0%,100%{ box-shadow:0 0 0 4px color-mix(in srgb, var(--amber) 18%, transparent); }
+    50%{ box-shadow:0 0 0 8px color-mix(in srgb, var(--amber) 6%, transparent); }
+  }
+  .nav-links{display:flex; gap:28px; font-size:14px; color:var(--fg-dim);}
+  .nav-links a{text-decoration:none; transition:color .2s ease;}
+  .nav-links a:hover{color:var(--fg);}
+  .nav-right{display:flex; align-items:center; gap:14px;}
+  .theme-toggle{
+    width:38px; height:38px; border-radius:10px;
+    border:1px solid var(--line); background:var(--bg-surface);
+    color:var(--fg); cursor:pointer; display:flex; align-items:center; justify-content:center;
+    transition:transform .15s ease, background .2s ease;
+  }
+  .theme-toggle:hover{transform:translateY(-1px);}
+  .theme-toggle:focus-visible, .btn:focus-visible, .nav-links a:focus-visible{outline:2px solid var(--amber); outline-offset:3px;}
+
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:11px 18px; border-radius:9px; border:1px solid transparent;
+    font-weight:600; font-size:14px; cursor:pointer; text-decoration:none;
+    transition:transform .15s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .btn-primary{background:var(--amber); color:#1B1300;}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 10px 24px color-mix(in srgb, var(--amber) 35%, transparent);}
+  .btn-ghost{background:transparent; border-color:var(--line); color:var(--fg);}
+  .btn-ghost:hover{background:var(--bg-surface); transform:translateY(-2px);}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:clamp(56px,9vw,110px) 0 clamp(40px,6vw,72px);
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:clamp(28px,5vw,60px);
+    align-items:center;
+  }
+  .eyebrow{
+    font-family:var(--font-mono); font-size:12.5px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--teal); display:flex; align-items:center; gap:8px; margin-bottom:18px;
+  }
+  .eyebrow::before{content:""; width:16px; height:1px; background:var(--teal); display:inline-block;}
+  .hero h1{
+    font-family:var(--font-display); font-weight:700;
+    font-size:clamp(34px, 4.6vw, 58px); line-height:1.04; letter-spacing:-0.01em;
+    margin:0 0 20px;
+  }
+  .hero h1 em{font-style:normal; color:var(--amber);}
+  .hero p{font-size:clamp(15px,1.6vw,17.5px); line-height:1.6; color:var(--fg-dim); max-width:46ch; margin:0 0 30px;}
+  .hero-ctas{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:26px;}
+  .hero-meta{font-family:var(--font-mono); font-size:12.5px; color:var(--fg-dim);}
+
+  .hero-visual{
+    position:relative; border:1px solid var(--line); border-radius:16px;
+    background:var(--bg-surface); box-shadow:var(--shadow);
+    padding:22px; overflow:hidden;
+  }
+  .hero-visual-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .hero-visual-title{font-family:var(--font-mono); font-size:12px; color:var(--fg-dim); letter-spacing:0.04em;}
+  .hero-visual-hint{font-family:var(--font-mono); font-size:11px; color:var(--fg-dim); opacity:.7;}
+  #waveform{width:100%; height:190px; touch-action:none; cursor:crosshair;}
+  .wave-line{fill:none; stroke:var(--amber); stroke-width:1.6; filter:drop-shadow(0 0 6px color-mix(in srgb, var(--amber) 45%, transparent));}
+  .wave-line-ghost{fill:none; stroke:var(--teal); stroke-width:1; opacity:.35;}
+
+  /* ---------- SHOWCASE ---------- */
+  .showcase{padding:clamp(50px,7vw,100px) 0;}
+  .section-head{max-width:52ch; margin-bottom:36px;}
+  .section-eyebrow{font-family:var(--font-mono); font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--fg-dim); margin-bottom:10px;}
+  .section-head h2{font-family:var(--font-display); font-size:clamp(24px,3vw,34px); margin:0 0 10px; letter-spacing:-0.01em;}
+  .section-head p{color:var(--fg-dim); line-height:1.6; margin:0;}
+
+  .dash-card{
+    border:1px solid var(--line); border-radius:16px; background:var(--bg-surface);
+    box-shadow:var(--shadow); padding:clamp(18px,3vw,28px);
+    display:grid; grid-template-columns:1.3fr 1fr; gap:26px;
+  }
+  .dash-chart-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .dash-chart-head h3{font-family:var(--font-display); font-size:16px; margin:0; font-weight:600;}
+  .sample-tag{font-family:var(--font-mono); font-size:10.5px; color:var(--fg-dim); border:1px solid var(--line); padding:2px 8px; border-radius:100px;}
+  .dash-chart{width:100%; height:150px; margin-top:12px;}
+  .dash-stats{display:flex; gap:22px; margin-top:16px;}
+  .stat-num{font-family:var(--font-mono); font-size:20px; font-weight:500;}
+  .stat-label{font-size:12px; color:var(--fg-dim);}
+
+  .status-list{display:flex; flex-direction:column; gap:0; border-top:1px solid var(--line);}
+  .status-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:13px 4px; border-bottom:1px solid var(--line);
+    transition:background .15s ease;
+  }
+  .status-row:hover{background:var(--bg-surface-2);}
+  .status-left{display:flex; align-items:center; gap:10px;}
+  .status-dot{width:8px; height:8px; border-radius:50%; flex:none;}
+  .status-dot.ok{background:var(--teal);}
+  .status-dot.warn{background:var(--amber);}
+  .status-name{font-size:13.5px;}
+  .status-val{font-family:var(--font-mono); font-size:12.5px; color:var(--fg-dim);}
+
+  /* ---------- FEATURES ---------- */
+  .features{padding:clamp(40px,7vw,90px) 0;}
+  .feature-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  .feature-card{
+    background:var(--bg); padding:clamp(22px,3vw,30px);
+    opacity:0; transform:translateY(14px);
+    transition:opacity .6s ease, transform .6s ease;
+  }
+  .feature-card.in-view{opacity:1; transform:translateY(0);}
+  .feature-icon{width:34px; height:34px; margin-bottom:16px; color:var(--amber);}
+  .feature-card h3{font-family:var(--font-display); font-size:17px; margin:0 0 8px;}
+  .feature-card p{font-size:13.5px; line-height:1.6; color:var(--fg-dim); margin:0;}
+
+  /* ---------- HONEST SECTION ---------- */
+  .honest{padding:clamp(40px,7vw,90px) 0;}
+  .honest-box{
+    border:1px solid var(--line); border-radius:16px; padding:clamp(26px,4vw,44px);
+    background:var(--bg-surface); display:grid; grid-template-columns:0.9fr 1.1fr; gap:32px; align-items:center;
+  }
+  .honest-box h2{font-family:var(--font-display); font-size:clamp(21px,2.6vw,28px); margin:0 0 12px; letter-spacing:-0.01em;}
+  .honest-box p{color:var(--fg-dim); line-height:1.65; margin:0 0 0;}
+  .honest-numbers{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  .honest-num{border-left:2px solid var(--amber); padding-left:14px;}
+  .honest-num .n{font-family:var(--font-mono); font-size:24px; display:block;}
+  .honest-num .l{font-size:12px; color:var(--fg-dim);}
+
+  /* ---------- FINAL CTA ---------- */
+  .cta-final{padding:clamp(56px,8vw,110px) 0;}
+  .cta-box{
+    text-align:center; border:1px solid var(--line); border-radius:20px;
+    padding:clamp(40px,6vw,70px) 24px; background:var(--bg-surface);
+  }
+  .cta-box h2{font-family:var(--font-display); font-size:clamp(26px,3.6vw,42px); margin:0 0 14px; letter-spacing:-0.01em;}
+  .cta-box p{color:var(--fg-dim); margin:0 0 28px;}
+
+  /* ---------- FOOTER ---------- */
+  footer{border-top:1px solid var(--line); padding:26px 0 40px;}
+  .foot-inner{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--fg-dim);}
+  .foot-links{display:flex; gap:18px;}
+  .foot-links a{text-decoration:none;}
+  .foot-links a:hover{color:var(--fg);}
+
+  /* ---------- EASTER EGG OVERLAY ---------- */
+  .egg-overlay{
+    position:fixed; inset:0; z-index:200; display:flex; align-items:center; justify-content:center;
+    background:color-mix(in srgb, var(--ink) 78%, transparent);
+    opacity:0; pointer-events:none; transition:opacity .3s ease;
+  }
+  .egg-overlay.show{opacity:1; pointer-events:auto;}
+  .egg-card{
+    background:var(--bg-surface); border:1px solid var(--amber); border-radius:16px;
+    padding:28px 34px; text-align:center; font-family:var(--font-mono);
+    box-shadow:0 0 60px color-mix(in srgb, var(--amber) 25%, transparent);
+  }
+  .egg-card .big{font-size:26px; color:var(--amber); margin-bottom:6px;}
+  .egg-card .small{font-size:12.5px; color:var(--fg-dim);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  @media (max-width: 860px){
+    .hero{grid-template-columns:1fr;}
+    .dash-card{grid-template-columns:1fr;}
+    .honest-box{grid-template-columns:1fr;}
+    .feature-grid{grid-template-columns:1fr;}
+    .nav-links{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand"><span class="brand-dot"></span>Tremor</div>
+    <div class="nav-links">
+      <a href="#showcase">Product</a>
+      <a href="#features">Features</a>
+      <a href="#honest">About</a>
+    </div>
+    <div class="nav-right">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2v2.4M12 19.6V22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2 12h2.4M19.6 12H22M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"></path></svg>
+      </button>
+      <a class="btn btn-primary" href="#cta">Start free trial</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap" style="display:contents;">
+    <div class="hero-copy">
+      <div class="eyebrow">Uptime &amp; latency monitoring</div>
+      <h1>Know before <em>your pager</em> does.</h1>
+      <p>Tremor watches your services second by second and flags the wobble before it becomes an outage — so the first alert isn't a customer, and the first fix isn't a scramble.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#cta">Start free trial</a>
+        <a class="btn btn-ghost" href="#showcase">See it live</a>
+      </div>
+      <div class="hero-meta">No credit card · 5 minute setup · cancel anytime</div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-visual-head">
+        <span class="hero-visual-title">LIVE SIGNAL — API GATEWAY</span>
+        <span class="hero-visual-hint">move your cursor over the line</span>
+      </div>
+      <svg id="waveform" viewBox="0 0 560 190" preserveAspectRatio="none">
+        <path class="wave-line-ghost" id="wavePathGhost" d=""></path>
+        <path class="wave-line" id="wavePath" d=""></path>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<section class="showcase" id="showcase">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">The dashboard</div>
+      <h2>One screen, every service, no guessing.</h2>
+      <p>Latency, error rate, and dependency health in one view — built for the 3am glance, not a quarterly report.</p>
+    </div>
+
+    <div class="dash-card">
+      <div>
+        <div class="dash-chart-head">
+          <h3>p95 latency — last 6h</h3>
+          <span class="sample-tag">sample data</span>
+        </div>
+        <svg class="dash-chart" viewBox="0 0 480 150" preserveAspectRatio="none">
+          <polyline id="dashChartFill" points="" fill="url(#dashGrad)" stroke="none"></polyline>
+          <polyline id="dashChartLine" points="" fill="none" stroke="var(--teal)" stroke-width="2"></polyline>
+          <defs>
+            <linearGradient id="dashGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--teal)" stop-opacity="0.22"></stop>
+              <stop offset="100%" stop-color="var(--teal)" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="dash-stats">
+          <div><span class="stat-num">142ms</span><div class="stat-label">p95 now</div></div>
+          <div><span class="stat-num">0.02%</span><div class="stat-label">error rate</div></div>
+          <div><span class="stat-num">99.98%</span><div class="stat-label">30-day uptime</div></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="dash-chart-head"><h3>Services</h3><span class="sample-tag">sample data</span></div>
+        <div class="status-list">
+          <div class="status-row"><div class="status-left"><span class="status-dot ok"></span><span class="status-name">API Gateway</span></div><span class="status-val">118ms</span></div>
+          <div class="status-row"><div class="status-left"><span class="status-dot warn"></span><span class="status-name">Payments Service</span></div><span class="status-val">340ms</span></div>
+          <div class="status-row"><div class="status-left"><span class="status-dot ok"></span><span class="status-name">Auth Service</span></div><span class="status-val">64ms</span></div>
+          <div class="status-row"><div class="status-left"><span class="status-dot ok"></span><span class="status-name">Search Index</span></div><span class="status-val">89ms</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">How it works</div>
+      <h2>Built for the moment before things break.</h2>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 12h4l2-7 4 14 2-7h6"/></svg>
+        <h3>Catch the wobble early</h3>
+        <p>Tremor learns each service's normal rhythm and flags drift in latency or error rate before it trips a threshold.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2a7 7 0 0 0-7 7c0 5-2 6-2 6h18s-2-1-2-6a7 7 0 0 0-7-7Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+        <h3>Alert the right person</h3>
+        <p>Route by service ownership, not a shared channel everyone mutes. Escalate automatically if no one acknowledges.</p>
+      </div>
+      <div class="feature-card">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>
+        <h3>Write the postmortem for you</h3>
+        <p>Every incident timeline is captured automatically — what changed, when, and who responded — as a draft you edit, not write from scratch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="honest" id="honest">
+  <div class="wrap">
+    <div class="honest-box">
+      <div>
+        <h2>We're early. We're saying so.</h2>
+        <p>Tremor is in private beta. We don't have a logo wall or a user count worth bragging about yet — what we do have is a team that's carried the pager and got tired of finding out about outages from Twitter.</p>
+      </div>
+      <div class="honest-numbers">
+        <div class="honest-num"><span class="n">Beta</span><span class="l">current stage</span></div>
+        <div class="honest-num"><span class="n">&lt;5min</span><span class="l">to first alert configured</span></div>
+        <div class="honest-num"><span class="n">2</span><span class="l">founders, ex-infra</span></div>
+        <div class="honest-num"><span class="n">Open</span><span class="l">status page, always public</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-final" id="cta">
+  <div class="wrap">
+    <div class="cta-box">
+      <h2>Set up your first alert in five minutes.</h2>
+      <p>Free during beta. No credit card. Cancel with one click.</p>
+      <a class="btn btn-primary" href="#">Start free trial</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <div><span class="brand-dot" style="display:inline-block; margin-right:6px;"></span>© 2026 Tremor</div>
+    <div class="foot-links">
+      <a href="#showcase">Product</a>
+      <a href="#features">Features</a>
+      <a href="#honest">About</a>
+    </div>
+  </div>
+</footer>
+
+<div class="egg-overlay" id="eggOverlay">
+  <div class="egg-card">
+    <div class="big">FALSE ALARM — RESOLVED IN 0.4s</div>
+    <div class="small">nice save. (↑↑↓↓←→←→ba)</div>
+  </div>
+</div>
+
+<script>
+  // ---- Theme toggle (session only — no persistence, by design for this preview) ----
+  const root = document.documentElement;
+  const toggle = document.getElementById('themeToggle');
+  toggle.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+  });
+
+  // ---- Hero waveform: ambient idle motion + cursor reactivity ----
+  const wavePath = document.getElementById('wavePath');
+  const wavePathGhost = document.getElementById('wavePathGhost');
+  const waveSvg = document.getElementById('waveform');
+  let mouseInfluence = 0;
+  let mouseX = 0.5;
+  let t = 0;
+
+  function buildPath(offsetFn){
+    const w = 560, h = 190, mid = h/2;
+    let d = `M 0 ${mid}`;
+    const points = 60;
+    for(let i=0;i<=points;i++){
+      const x = (i/points) * w;
+      const y = offsetFn(i/points, x);
+      d += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return d;
+  }
+
+  function animateWave(){
+    t += 0.02;
+    wavePath.setAttribute('d', buildPath((p, x) => {
+      const base = 95;
+      const ambient = Math.sin(p*10 + t) * 10 + Math.sin(p*23 + t*1.7) * 4;
+      const spike = mouseInfluence * Math.exp(-Math.pow((p-mouseX)*7,2)) * 55;
+      return base + ambient - spike*Math.sign(Math.sin(t*3)||1);
+    }));
+    wavePathGhost.setAttribute('d', buildPath((p) => {
+      return 95 + Math.sin(p*10 + t*0.8 + 1.4) * 7;
+    }));
+    mouseInfluence *= 0.94;
+    requestAnimationFrame(animateWave);
+  }
+  animateWave();
+
+  waveSvg.addEventListener('pointermove', (e) => {
+    const rect = waveSvg.getBoundingClientRect();
+    mouseX = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    mouseInfluence = 1;
+  });
+
+  // ---- Dashboard sample chart ----
+  (function(){
+    const line = document.getElementById('dashChartLine');
+    const fill = document.getElementById('dashChartFill');
+    const w = 480, h = 150;
+    const vals = [40,55,48,70,90,60,50,75,110,95,80,65,58,72,88,64,50,45];
+    const step = w/(vals.length-1);
+    let pts = vals.map((v,i)=> `${(i*step).toFixed(1)},${(h-v).toFixed(1)}`).join(' ');
+    line.setAttribute('points', pts);
+    fill.setAttribute('points', `0,${h} ${pts} ${w},${h}`);
+  })();
+
+  // ---- Scroll reveal ----
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(en => { if(en.isIntersecting){ en.target.classList.add('in-view'); } });
+  }, {threshold:0.2});
+  document.querySelectorAll('.feature-card').forEach(el => observer.observe(el));
+
+  // ---- Easter egg: Konami code ----
+  const seq = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+  let pos = 0;
+  window.addEventListener('keydown', (e) => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if(key === seq[pos]){
+      pos++;
+      if(pos === seq.length){
+        pos = 0;
+        const overlay = document.getElementById('eggOverlay');
+        overlay.classList.add('show');
+        setTimeout(()=> overlay.classList.remove('show'), 2200);
+      }
+    } else {
+      pos = (key === seq[0]) ? 1 : 0;
+    }
+  });
+</script>
+
+</body>
+</html>
